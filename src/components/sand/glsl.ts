@@ -1,0 +1,266 @@
+// 3D simplex noise (Ashima Arts / Stefan Gustavson, MIT licence) + curl noise.
+export const noise = /* glsl */ `
+vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec4 permute(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }
+vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+
+float snoise(vec3 v) {
+  const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
+  const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+  vec3 i = floor(v + dot(v, C.yyy));
+  vec3 x0 = v - i + dot(i, C.xxx);
+  vec3 g = step(x0.yzx, x0.xyz);
+  vec3 l = 1.0 - g;
+  vec3 i1 = min(g.xyz, l.zxy);
+  vec3 i2 = max(g.xyz, l.zxy);
+  vec3 x1 = x0 - i1 + C.xxx;
+  vec3 x2 = x0 - i2 + C.yyy;
+  vec3 x3 = x0 - D.yyy;
+  i = mod289(i);
+  vec4 p = permute(permute(permute(
+            i.z + vec4(0.0, i1.z, i2.z, 1.0))
+          + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+          + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+  float n_ = 0.142857142857;
+  vec3 ns = n_ * D.wyz - D.xzx;
+  vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+  vec4 x_ = floor(j * ns.z);
+  vec4 y_ = floor(j - 7.0 * x_);
+  vec4 x = x_ * ns.x + ns.yyyy;
+  vec4 y = y_ * ns.x + ns.yyyy;
+  vec4 h = 1.0 - abs(x) - abs(y);
+  vec4 b0 = vec4(x.xy, y.xy);
+  vec4 b1 = vec4(x.zw, y.zw);
+  vec4 s0 = floor(b0) * 2.0 + 1.0;
+  vec4 s1 = floor(b1) * 2.0 + 1.0;
+  vec4 sh = -step(h, vec4(0.0));
+  vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+  vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+  vec3 p0 = vec3(a0.xy, h.x);
+  vec3 p1 = vec3(a0.zw, h.y);
+  vec3 p2 = vec3(a1.xy, h.z);
+  vec3 p3 = vec3(a1.zw, h.w);
+  vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
+  p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+  vec4 m = max(0.6 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
+  m = m * m;
+  return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
+}
+
+vec3 potential(vec3 p) {
+  return vec3(snoise(p), snoise(p + vec3(31.4, -17.2, 9.1)), snoise(p + vec3(-8.3, 23.7, -41.9)));
+}
+
+// Divergence-free flow: particles swirl like sand in wind instead of jittering.
+vec3 curl(vec3 p) {
+  const float e = 0.12;
+  vec3 dx = vec3(e, 0.0, 0.0);
+  vec3 dy = vec3(0.0, e, 0.0);
+  vec3 dz = vec3(0.0, 0.0, e);
+  vec3 px0 = potential(p - dx), px1 = potential(p + dx);
+  vec3 py0 = potential(p - dy), py1 = potential(p + dy);
+  vec3 pz0 = potential(p - dz), pz1 = potential(p + dz);
+  float x = (py1.z - py0.z) - (pz1.y - pz0.y);
+  float y = (pz1.x - pz0.x) - (px1.z - px0.z);
+  float z = (px1.y - px0.y) - (py1.x - py0.x);
+  return vec3(x, y, z) / (2.0 * e);
+}
+`;
+
+export const vertex = /* glsl */ `
+${noise}
+attribute vec3 aS1;
+attribute vec3 aS2;
+attribute vec3 aS3;
+attribute vec3 aS4;
+attribute float aRand;
+attribute float aShade;
+
+uniform vec2 uLook;    // where Zeus is looking (smoothed cursor, -1..1)
+uniform vec3 uHead;    // his neck: pivot for the head turn
+uniform float uSurge;  // height of the energy band rising through him
+uniform float uFlash;  // lightning flash, 0..1
+uniform mat3 uTilt;    // galaxy tilt
+uniform float uTime;
+uniform float uShape;
+uniform float uIntro;     // 0..1: light flowing down Zeus at page load
+uniform float uHero;      // 0 = intro (centered, glowing), 1 = in his hero spot
+uniform float uReveal;    // lightning flash during the intro (shows his silhouette)
+uniform vec3 uIntroOff;
+uniform float uIntroScl;
+uniform float uSize;
+uniform float uPixel;
+uniform vec3 uOff[5];
+uniform float uScl[5];
+uniform vec3 uMouse;
+uniform float uMouseOn;
+
+varying float vAlpha;
+varying float vRand;
+varying float vTravel;
+varying float vGlow;
+varying float vNeb;
+
+// Zeus, alive: he breathes, the wind moves his hair and beard,
+// and his head turns on his neck to look at the cursor.
+vec3 zeusLive(vec3 p) {
+  float head = smoothstep(uHead.y - 0.2, uHead.y + 0.25, p.y);
+
+  // breathing: chest and shoulders rise and widen a touch
+  float br = sin(uTime * 1.2) * 0.5 + 0.5;
+  float torso = smoothstep(-1.8, 0.0, p.y) * (1.0 - head);
+  p.y += torso * br * 0.03;
+  p.x = uHead.x + (p.x - uHead.x) * (1.0 + torso * br * 0.01);
+
+  // wind through hair and beard: strands stream and ripple
+  float strand = head * (0.35 + 0.65 * aRand);
+  p.x += sin(uTime * 1.6 + p.y * 5.0 + aRand * 6.2831) * 0.035 * strand - 0.02 * strand;
+  p.y += cos(uTime * 1.25 + p.x * 4.0 + aRand * 3.0) * 0.018 * strand;
+
+  // head turn (yaw) and nod (pitch) around the neck
+  vec3 q = p - uHead;
+  float yaw = uLook.x * 0.6 * head;
+  float pitch = -uLook.y * 0.28 * head;
+  float cy = cos(yaw), sy = sin(yaw);
+  q = vec3(cy * q.x + sy * q.z, q.y, -sy * q.x + cy * q.z);
+  float cp = cos(pitch), sp = sin(pitch);
+  q = vec3(q.x, cp * q.y - sp * q.z, sp * q.y + cp * q.z);
+  return q + uHead;
+}
+
+vec3 shapeAt(int i) {
+  vec3 p = i == 0 ? zeusLive(position) : position;
+  if (i == 1) {
+    // nebula: the filaments drift and ripple like slow-burning gas,
+    // the whole cloud turns a little and breathes in depth
+    vec3 q = aS1;
+    float T = uTime;
+    q += curl(q * 0.45 + vec3(0.0, T * 0.035, T * 0.02)) * 0.06;
+    q.z += 0.12 * sin(q.y * 1.3 + T * 0.3);
+    float a = 0.08 * sin(T * 0.09);
+    float c = cos(a), s = sin(a);
+    q = vec3(c * q.x - s * q.y, s * q.x + c * q.y, q.z);
+    float yw = 0.18 * sin(T * 0.07) - 0.1;
+    float cy = cos(yw), sy = sin(yw);
+    p = vec3(cy * q.x + sy * q.z, q.y, -sy * q.x + cy * q.z);
+  }
+  else if (i == 2) {
+    // thunderbolt: tilted like it's being hurled, swaying slightly,
+    // and the haze crackles (grains flick around their place)
+    vec3 q = aS2;
+    q.xy += vec2(sin(uTime * 9.0 + aRand * 40.0), cos(uTime * 7.0 + aRand * 31.0)) * 0.012;
+    float rl = -0.38 + 0.04 * sin(uTime * 0.4);
+    float cr = cos(rl), sr = sin(rl);
+    q = vec3(cr * q.x - sr * q.y, sr * q.x + cr * q.y, q.z);
+    float yw = 0.25 * sin(uTime * 0.25);
+    float cy = cos(yw), sy = sin(yw);
+    p = vec3(cy * q.x + sy * q.z, q.y, -sy * q.x + cy * q.z);
+  }
+  else if (i == 3) {
+    // orbits: the whole atom spins steadily around its vertical axis
+    float a = uTime * 0.45;
+    float c = cos(a), s = sin(a);
+    p = vec3(c * aS3.x + s * aS3.z, aS3.y, -s * aS3.x + c * aS3.z);
+  }
+  else if (i == 4) {
+    // galaxy: spins slowly anti-clockwise in its own plane, then tilts
+    // toward the viewer. Inner grains orbit a little faster than outer ones.
+    float r = length(aS4.xz);
+    float a = uTime * (0.07 + 0.05 / (0.6 + r));
+    float c = cos(a), s = sin(a);
+    p = uTilt * vec3(c * aS4.x + s * aS4.z, aS4.y, -s * aS4.x + c * aS4.z);
+  }
+  // Zeus starts centered (intro) and glides to his hero spot
+  if (i == 0) return p * mix(uIntroScl, uScl[0], uHero) + mix(uIntroOff, uOff[0], uHero);
+  return p * uScl[i] + uOff[i];
+}
+
+void main() {
+  float s = clamp(uShape, 0.0, 4.0);
+  int i = int(floor(s));
+  int j = min(i + 1, 4);
+  float f = s - float(i);
+
+  // Each grain leaves at a slightly different moment: the shape "erodes"
+  float ff = smoothstep(0.0, 1.0, clamp((f - aRand * 0.45) / 0.55, 0.0, 1.0));
+  vec3 p = mix(shapeAt(i), shapeAt(j), ff);
+  float travel = sin(ff * 3.14159);
+
+  // Intro: in the dark, light flows down Zeus from the top of his head.
+  // Grains below the light front are unlit (invisible) and settle into
+  // place as it passes over them.
+  float front = mix(2.75, -3.0, uIntro);
+  float intro = smoothstep(front - 0.05, front + 0.6, position.y + aRand * 0.35);
+  p.y -= (1.0 - intro) * 0.3;
+  travel = max(travel, (1.0 - intro) * 0.6 * (1.0 - min(uReveal * 3.0, 1.0)));
+  float frontGlow = exp(-pow((position.y - front) * 3.2, 2.0)) * step(uIntro, 0.999);
+
+  // Wind: always a gentle drift, a full storm while travelling
+  // (a soft, flowing gust while travelling, not a violent storm)
+  vec3 c = curl(p * 0.28 + vec3(0.0, uTime * 0.06, uTime * 0.03));
+  p += c * (0.008 + 0.01 * aRand + travel * (0.45 + 0.25 * aRand));
+  p.y += travel * travel * (aRand - 0.35) * 0.35;
+
+  // Cursor pushes grains aside, they flow back
+  vec2 d = p.xy - uMouse.xy;
+  float dist = length(d);
+  p.xy += normalize(d + 1e-4) * uMouseOn * smoothstep(0.75, 0.0, dist) * 0.3;
+
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_PointSize = uSize * (0.55 + aRand * 0.9) * uPixel * (11.0 / -mv.z);
+  gl_Position = projectionMatrix * mv;
+
+  // Soften the bottom edge of the bust while it is on screen
+  float bustFade = i == 0 ? mix(smoothstep(-2.3, -1.0, position.y), 1.0, ff) : 1.0;
+  vAlpha = smoothstep(18.0, 6.0, -mv.z) * (0.8 + 0.5 * aRand) * bustFade;
+
+  // Zeus only: grains carry the statue's light and shadow (sculpted look),
+  // and a band of energy rises through him before each lightning flash
+  // Sheet only: the far side fades into the dark, which sells the depth
+  float w1 = i == 1 ? 1.0 - ff : (j == 1 ? ff : 0.0);
+  vNeb = w1; // nebula grains take fiery colours, and burn brighter
+  vAlpha *= 1.0 + 0.7 * w1;
+
+  float z0 = i == 0 ? 1.0 - ff : 0.0;
+  vAlpha *= mix(1.0, mix(0.22, 1.35, aShade), z0);
+  float band = exp(-pow((position.y - uSurge) * 2.6, 2.0));
+  vGlow = z0 * intro * (band * (0.5 + 0.7 * aShade) + uFlash * (0.35 + 0.65 * aRand));
+  // intro: the lit statue glows and breathes, brightest at the light front,
+  // and calms down as he moves to his place
+  float ember = (1.0 - uHero) * (0.32 + 0.12 * sin(uTime * 2.4)) * (0.4 + 0.8 * aShade);
+  vGlow += z0 * (ember * intro + frontGlow * 0.9);
+  // lightning in the dark lights his whole silhouette for an instant
+  vGlow += z0 * uReveal * (1.0 - intro) * (0.6 + 0.6 * aShade);
+  vAlpha *= max(intro, uReveal * (0.35 + 0.75 * aShade));
+  vRand = aRand;
+  vTravel = travel;
+}
+`;
+
+export const fragment = /* glsl */ `
+uniform vec3 uColA;
+uniform vec3 uColB;
+uniform float uOpacity;
+varying float vAlpha;
+varying float vRand;
+varying float vTravel;
+varying float vGlow;
+varying float vNeb;
+
+void main() {
+  float d = length(gl_PointCoord - 0.5);
+  if (d > 0.5) discard;
+  float a = smoothstep(0.5, 0.05, d);
+  vec3 col = mix(uColA, uColB, clamp(step(0.86, vRand) + vTravel * 0.6, 0.0, 1.0));
+  // nebula: glowing magenta, violet and electric blue gas, a few white stars
+  vec3 neb = vRand < 0.45 ? vec3(1.0, 0.2, 0.55)
+           : vRand < 0.7 ? vec3(0.62, 0.3, 1.0)
+           : vRand < 0.94 ? vec3(0.28, 0.62, 1.0)
+           : vec3(1.0, 0.96, 0.9);
+  col = mix(col, neb * 1.5, vNeb);
+  // electric charge: grains flare white-blue
+  col = mix(col, vec3(0.8, 0.9, 1.0) * 1.7, clamp(vGlow, 0.0, 1.0));
+  gl_FragColor = vec4(col, a * (vAlpha * uOpacity + vGlow * 0.7));
+}
+`;

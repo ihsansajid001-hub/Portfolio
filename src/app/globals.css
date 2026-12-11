@@ -1,0 +1,288 @@
+@import "tailwindcss";
+
+:root {
+  /* Matte midnight: deep navy-black, cool white, brushed steel blue */
+  --ink: #04060b; /* page background */
+  --ink-2: #0a0f18; /* raised surfaces */
+  --line: rgba(200, 215, 235, 0.09);
+  --fg: #eef1f5; /* cool white */
+  --dim: #76808f; /* dimmed text */
+  --accent: #8aaad6; /* matte steel blue */
+  --ok: #7ee2a8;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-dim: var(--dim);
+  --color-accent: var(--accent);
+  --color-ok: var(--ok);
+  --font-sans: var(--font-inter-tight);
+  --font-mono: var(--font-plex-mono);
+}
+
+html {
+  background: var(--ink);
+  color: var(--fg);
+  /* Always keep room for the scrollbar, so the page never changes width
+     when scrolling is locked/unlocked (that made Zeus jump after the intro) */
+  scrollbar-gutter: stable;
+}
+/* Lenis locks scrolling with overflow: clip, which ignores the gutter */
+html.lenis.lenis-stopped,
+html.is-loading {
+  overflow: hidden !important;
+}
+
+body {
+  font-family: var(--font-inter-tight), system-ui, sans-serif;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+/* ── Type ── */
+.display {
+  font-weight: 400;
+  letter-spacing: -0.055em;
+  line-height: 0.92;
+}
+.heading {
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.eyebrow {
+  font-family: var(--font-plex-mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--dim);
+}
+
+/* ── Buttons (square, quiet, precise) ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 3rem;
+  padding: 0 1.4rem;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+.btn .arr {
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+.btn:hover .arr {
+  transform: translateX(4px);
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--ink);
+}
+.btn-primary:hover {
+  background: #a8c2e6;
+}
+.btn-light {
+  background: var(--fg);
+  color: var(--ink);
+}
+.btn-light:hover {
+  background: #fff;
+}
+.btn-text {
+  padding: 0;
+  color: var(--fg);
+}
+.btn-text:hover {
+  color: #fff;
+}
+.btn-outline {
+  border: 1px solid var(--line);
+  color: var(--fg);
+}
+.btn-outline:hover {
+  border-color: rgba(200, 215, 235, 0.32);
+}
+
+/* ── Atmosphere: soft studio light on matte navy ── */
+.atmo {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    /* key light: wide soft spotlight, like light across brushed metal */
+    radial-gradient(58% 62% at 62% 34%, rgba(46, 78, 120, 0.42), rgba(22, 38, 62, 0.18) 45%, transparent 72%),
+    /* cool rim from the left edge */
+    radial-gradient(40% 60% at 0% 60%, rgba(28, 44, 70, 0.22), transparent 70%),
+    /* floor bounce */
+    radial-gradient(80% 40% at 50% 110%, rgba(20, 34, 56, 0.35), transparent 70%),
+    var(--ink);
+  animation: breathe 14s ease-in-out infinite alternate;
+  transition: opacity 3.2s cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+/* ── Intro: the page waits in the dark while Zeus lights up ── */
+.stage {
+  transition: opacity 2.8s cubic-bezier(0.45, 0, 0.25, 1) 0.4s;
+}
+/* lightning: the sky lights up from above, cold blue-white */
+.flash {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(70% 60% at 50% -10%, rgba(214, 228, 255, 0.95), rgba(120, 150, 210, 0.35) 45%, transparent 75%),
+    radial-gradient(120% 80% at 50% 50%, rgba(90, 110, 160, 0.25), transparent 70%);
+}
+html.intro .stage,
+html.intro .atmo {
+  opacity: 0;
+  pointer-events: none;
+}
+/* vignette: darkens the corners so the middle feels lit */
+.atmo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 55% 40%, transparent 55%, rgba(0, 0, 0, 0.55));
+}
+@keyframes breathe {
+  from { filter: brightness(0.88); transform: scale(1); }
+  to { filter: brightness(1); transform: scale(1.06) translate(-1.5%, 1%); }
+}
+/* film grain: the "matte" finish, and it hides banding in dark gradients */
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); }
+  80% { transform: translate(3%, 3%); }
+}
+/* Big headings catch a little of the light */
+.display,
+.heading {
+  text-shadow: 0 0 48px rgba(138, 170, 214, 0.14);
+}
+
+/* On phones the sand sits behind the text, so text gets a soft dark halo
+   that keeps it readable over bright grains */
+@media (max-width: 767px) {
+  .display,
+  .heading {
+    text-shadow:
+      0 0 22px rgba(4, 6, 11, 0.95),
+      0 0 6px rgba(4, 6, 11, 0.8);
+  }
+  #top p,
+  section p {
+    text-shadow: 0 0 14px rgba(4, 6, 11, 0.95);
+  }
+}
+
+/* Status dot */
+.dot {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--ok);
+}
+.dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes ping {
+  75%, 100% { transform: scale(2.8); opacity: 0; }
+}
+
+/* Typing caret */
+.caret {
+  display: inline-block;
+  width: 7px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.17em;
+  background: var(--accent);
+  animation: blink 1.05s steps(1) infinite;
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* Hairline progress for "scroll" cue */
+.cue {
+  position: relative;
+  overflow: hidden;
+  height: 1px;
+  background: var(--line);
+}
+.cue::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 30%;
+  background: var(--fg);
+  animation: cue 2.6s cubic-bezier(0.7, 0, 0.3, 1) infinite;
+}
+@keyframes cue {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(340%); }
+}
+
+/* Marquee */
+.marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 50s linear infinite;
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+/* Reveal helpers (set by GSAP; hidden only once JS runs) */
+.js [data-reveal] {
+  opacity: 0;
+}
+.js .mask > span {
+  display: inline-block;
+  transform: translateY(105%);
+}
+.mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] { opacity: 1; }
+  .js .mask > span { transform: none; }
+  .dot::after, .caret, .cue::after, .marquee-track, .atmo, .grain { animation: none; }
+}
