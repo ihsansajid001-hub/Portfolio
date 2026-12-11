@@ -4,14 +4,11 @@ import "lenis/dist/lenis.css";
 import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
 import { site } from "@/content/site";
+import { siteUrl } from "@/lib/site-url";
 
 const sans = Inter_Tight({ variable: "--font-inter-tight", subsets: ["latin"] });
 const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400", "500"] });
 
-// The live address: your own domain if set, otherwise Vercel's, otherwise local
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : site.url);
 
 const title = `${site.firstName} — ${site.role}`;
 const description =
