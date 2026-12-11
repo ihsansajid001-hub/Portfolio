@@ -86,11 +86,32 @@ function Field({ count, reduce }: { count: number; reduce: boolean }) {
     [],
   );
 
+  // Prepare the shader in the background (where the browser supports it), so
+  // the page doesn't freeze while it compiles. The grains stay hidden until
+  // it's ready, and the intro waits for it.
+  const compiled = useMemo(() => {
+    const probe = new THREE.Points(geo, mat);
+    probe.frustumCulled = false;
+    return gl.compileAsync(probe, camera).catch(() => undefined);
+  }, [gl, camera, geo, mat]);
+
+  useEffect(() => {
+    let live = true;
+    compiled.then(() => {
+      if (!live || !points.current) return;
+      points.current.visible = true;
+      invalidate();
+    });
+    return () => {
+      live = false;
+    };
+  }, [compiled, invalidate]);
+
   // Swap in the real Zeus model if one has been added to /public/models
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const ready = () => window.dispatchEvent(new Event("sand:ready"));
+      const ready = () => compiled.then(() => window.dispatchEvent(new Event("sand:ready")));
       if (!MODEL_URL) {
         if (!IMAGE_URL) return ready();
         const pts = await fromImage(IMAGE_URL, count, site.zeusImageCrop).catch(() => null);
@@ -127,7 +148,7 @@ function Field({ count, reduce }: { count: number; reduce: boolean }) {
     return () => {
       cancelled = true;
     };
-  }, [geo, count, invalidate]);
+  }, [geo, count, invalidate, compiled]);
 
   // Where each shape sits on screen, per breakpoint
   useEffect(() => {
@@ -199,7 +220,7 @@ function Field({ count, reduce }: { count: number; reduce: boolean }) {
     }
   });
 
-  return <points ref={points} geometry={geo} material={mat} frustumCulled={false} />;
+  return <points ref={points} geometry={geo} material={mat} frustumCulled={false} visible={false} />;
 }
 
 const smooth = (t: number) => {

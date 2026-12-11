@@ -53,18 +53,18 @@ vec3 potential(vec3 p) {
 }
 
 // Divergence-free flow: particles swirl like sand in wind instead of jittering.
+// Forward differences (4 samples instead of 6) keep the shader light enough
+// to compile quickly on phones.
 vec3 curl(vec3 p) {
   const float e = 0.12;
-  vec3 dx = vec3(e, 0.0, 0.0);
-  vec3 dy = vec3(0.0, e, 0.0);
-  vec3 dz = vec3(0.0, 0.0, e);
-  vec3 px0 = potential(p - dx), px1 = potential(p + dx);
-  vec3 py0 = potential(p - dy), py1 = potential(p + dy);
-  vec3 pz0 = potential(p - dz), pz1 = potential(p + dz);
-  float x = (py1.z - py0.z) - (pz1.y - pz0.y);
-  float y = (pz1.x - pz0.x) - (px1.z - px0.z);
-  float z = (px1.y - px0.y) - (py1.x - py0.x);
-  return vec3(x, y, z) / (2.0 * e);
+  vec3 p0 = potential(p);
+  vec3 px = potential(p + vec3(e, 0.0, 0.0));
+  vec3 py = potential(p + vec3(0.0, e, 0.0));
+  vec3 pz = potential(p + vec3(0.0, 0.0, e));
+  float x = (py.z - p0.z) - (pz.y - p0.y);
+  float y = (pz.x - p0.x) - (px.z - p0.z);
+  float z = (px.y - p0.y) - (py.x - p0.x);
+  return vec3(x, y, z) / e;
 }
 `;
 
@@ -154,7 +154,8 @@ vec3 shapeAt(int i) {
     vec2 along = vec2(-dir.y, dir.x);
     q.xy += along * 0.07 * sin(T * 0.35 + r * 2.5 + aRand * 0.8);
     // churning, rising flow — gentle, so the crescent keeps its shape
-    q += curl(q * 0.6 + vec3(0.0, -T * 0.14, T * 0.05)) * (0.045 + 0.025 * beat);
+    // (plain noise, not curl: this code is compiled twice, once per morph end)
+    q += potential(q * 0.6 + vec3(0.0, -T * 0.14, T * 0.05)) * (0.09 + 0.05 * beat);
     q.y += 0.025 * sin(T * 0.9 + q.x * 2.6 + aRand * 6.28); // licking flicker
     q.z += 0.12 * sin(q.y * 1.3 + T * 0.3);
     float a = 0.08 * sin(T * 0.09);

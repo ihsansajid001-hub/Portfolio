@@ -25,16 +25,16 @@ export default function About() {
             <div
               key={s.label}
               data-reveal={i * 0.08}
-              className={`border-b border-line py-8 pr-6 lg:border-b-0 ${i % 2 === 1 ? "pl-6" : ""} ${
+              className={`flex flex-col border-b border-line py-8 pr-6 lg:border-b-0 ${i % 2 === 1 ? "pl-6" : ""} ${
                 i > 0 ? "lg:border-l lg:pl-8" : ""
               }`}
             >
-              <dt className="sr-only">{s.label}</dt>
+              {/* the label comes first for screen readers, and shows under the number */}
+              <dt className="eyebrow order-last mt-3">{s.label}</dt>
               <dd className="heading text-[clamp(2.6rem,5vw,4.4rem)] tabular-nums">
                 <span data-count={s.value}>{s.value.toLocaleString("en-US")}</span>
                 <span className="text-dim">{s.suffix}</span>
               </dd>
-              <p className="eyebrow mt-3">{s.label}</p>
             </div>
           ))}
         </dl>
