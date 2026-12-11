@@ -28,13 +28,13 @@ export default function ProjectsPage() {
           </p>
           <Lines as="h1" lines={["Everything I've built.", "*Ask any of them.*"]} className="display text-[clamp(2.8rem,6vw,6rem)]" />
           <p data-reveal="0.3" className="mt-8 max-w-xl text-[18px] leading-[1.55] text-fg/70">
-            Full-stack products, applied AI, a delivery pipeline and the fundamentals underneath. Each console explains what the
-            project does, how it works and why I built it that way.
+            Full-stack products, applied AI, a delivery pipeline and the fundamentals underneath. Each one comes with the
+            full story: the problem, what I built, the key decision and the result.
           </p>
 
           <div className="mt-24 space-y-24 md:mt-32 md:space-y-32">
             {site.projects.map((p, i) => (
-              <ProjectArticle key={p.title} project={p} index={i} />
+              <ProjectArticle key={p.title} project={p} index={i} detailed />
             ))}
           </div>
 

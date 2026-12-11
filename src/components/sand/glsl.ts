@@ -83,7 +83,9 @@ uniform float uSurge;  // height of the energy band rising through him
 uniform float uFlash;  // lightning flash, 0..1
 uniform mat3 uTilt;    // galaxy tilt
 uniform float uTime;
-uniform float uShape;
+uniform float uFrom;     // the shape the grains are leaving
+uniform float uTo;       // the shape they are forming
+uniform float uMix;      // 0..1 progress between them
 uniform float uIntro;     // 0..1: light flowing down Zeus at page load
 uniform float uHero;      // 0 = intro (centered, glowing), 1 = in his hero spot
 uniform float uReveal;    // lightning flash during the intro (shows his silhouette)
@@ -132,11 +134,28 @@ vec3 zeusLive(vec3 p) {
 vec3 shapeAt(int i) {
   vec3 p = i == 0 ? zeusLive(position) : position;
   if (i == 1) {
-    // nebula: the filaments drift and ripple like slow-burning gas,
-    // the whole cloud turns a little and breathes in depth
+    // nebula as trapped fire: the gas keeps churning and rising, and
+    // tongues of flame surge outward along the arc as if trying to break
+    // free, then get pulled back in. Slow and heavy, never frantic.
     vec3 q = aS1;
     float T = uTime;
-    q += curl(q * 0.45 + vec3(0.0, T * 0.035, T * 0.02)) * 0.06;
+    vec2 d = q.xy - vec2(0.7, -0.1);           // from the crescent's centre
+    float r = length(d);
+    vec2 dir = d / max(r, 0.001);
+    float ang = atan(d.y, d.x);
+    // a pressure wave that builds and releases (~14 s)
+    float beat = 0.5 + 0.5 * sin(T * 0.45);
+    // tongues travel along the arc; each grain joins with its own delay
+    float tongue = pow(0.5 + 0.5 * sin(ang * 5.0 - T * 0.55 + aRand * 1.2), 4.0);
+    float burst = pow(0.5 + 0.5 * sin(ang * 2.0 + T * 0.31), 6.0); // a rarer, bigger lunge
+    float outer = smoothstep(1.4, 2.6, r);
+    q.xy += dir * outer * (tongue * (0.08 + 0.22 * beat) + burst * 0.26) * (0.6 + 0.6 * aRand);
+    // the strands slide along the arc and back, like flame flowing
+    vec2 along = vec2(-dir.y, dir.x);
+    q.xy += along * 0.07 * sin(T * 0.35 + r * 2.5 + aRand * 0.8);
+    // churning, rising flow — gentle, so the crescent keeps its shape
+    q += curl(q * 0.6 + vec3(0.0, -T * 0.14, T * 0.05)) * (0.045 + 0.025 * beat);
+    q.y += 0.025 * sin(T * 0.9 + q.x * 2.6 + aRand * 6.28); // licking flicker
     q.z += 0.12 * sin(q.y * 1.3 + T * 0.3);
     float a = 0.08 * sin(T * 0.09);
     float c = cos(a), s = sin(a);
@@ -176,11 +195,17 @@ vec3 shapeAt(int i) {
   return p * uScl[i] + uOff[i];
 }
 
+// How much of shape k is showing (from shape i, to shape j, progress ff)
+float wOf(int k, int i, int j, float ff) {
+  if (i == j) return i == k ? 1.0 : 0.0;
+  return (i == k ? 1.0 - ff : 0.0) + (j == k ? ff : 0.0);
+}
+
 void main() {
-  float s = clamp(uShape, 0.0, 4.0);
-  int i = int(floor(s));
-  int j = min(i + 1, 4);
-  float f = s - float(i);
+  // Morph straight from one shape to another, never through the ones between
+  int i = int(uFrom + 0.5);
+  int j = int(uTo + 0.5);
+  float f = clamp(uMix, 0.0, 1.0);
 
   // Each grain leaves at a slightly different moment: the shape "erodes"
   float ff = smoothstep(0.0, 1.0, clamp((f - aRand * 0.45) / 0.55, 0.0, 1.0));
@@ -212,17 +237,21 @@ void main() {
   gl_Position = projectionMatrix * mv;
 
   // Soften the bottom edge of the bust while it is on screen
-  float bustFade = i == 0 ? mix(smoothstep(-2.3, -1.0, position.y), 1.0, ff) : 1.0;
+  float zW = wOf(0, i, j, ff);
+  float bustFade = mix(1.0, smoothstep(-2.3, -1.0, position.y), zW);
   vAlpha = smoothstep(18.0, 6.0, -mv.z) * (0.8 + 0.5 * aRand) * bustFade;
 
   // Zeus only: grains carry the statue's light and shadow (sculpted look),
   // and a band of energy rises through him before each lightning flash
   // Sheet only: the far side fades into the dark, which sells the depth
-  float w1 = i == 1 ? 1.0 - ff : (j == 1 ? ff : 0.0);
+  float w1 = wOf(1, i, j, ff);
   vNeb = w1; // nebula grains take fiery colours, and burn brighter
-  vAlpha *= 1.0 + 0.7 * w1;
+  // each grain flickers like an ember, and the whole fire glows brighter
+  // as the pressure builds
+  float flick = 0.75 + 0.45 * sin(uTime * 2.6 + aRand * 40.0) + 0.25 * sin(uTime * 0.45);
+  vAlpha *= 1.0 + w1 * (0.7 * flick);
 
-  float z0 = i == 0 ? 1.0 - ff : 0.0;
+  float z0 = zW;
   vAlpha *= mix(1.0, mix(0.22, 1.35, aShade), z0);
   float band = exp(-pow((position.y - uSurge) * 2.6, 2.0));
   vGlow = z0 * intro * (band * (0.5 + 0.7 * aShade) + uFlash * (0.35 + 0.65 * aRand));

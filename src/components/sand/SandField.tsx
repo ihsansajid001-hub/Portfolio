@@ -17,7 +17,10 @@ import { site } from "@/content/site";
 // Single shared uniforms object (one field per page).
 const U = {
   uTime: { value: 0 },
-  uShape: { value: 0 },
+  // the grains morph from one shape (uFrom) to another (uTo); uMix is the progress
+  uFrom: { value: 0 },
+  uTo: { value: 0 },
+  uMix: { value: 0 },
   uIntro: { value: 0 },
   uHero: { value: 0 },
   uReveal: { value: 0 },
@@ -172,13 +175,8 @@ function Field({ count, reduce }: { count: number; reduce: boolean }) {
   useFrame((state, dt) => {
     if (reduce) return;
     U.uTime.value += dt;
-    // Follow the scroll with a soft spring: never jumps, never stops dead
-    const target = scrollShape();
-    // (Lenis already smooths the scroll; this only adds a soft, weighty lag.
-    //  Capped speed: a fast flick still flows through shapes, never snaps.)
-    const k = 1 - Math.exp(-Math.min(dt, 0.05) * 2.2);
-    const step = Math.max(Math.min((target - U.uShape.value) * k, dt * 1.2), -dt * 1.2);
-    U.uShape.value += step;
+    // during the intro the page is locked on Zeus
+    followScroll(U.uHero.value < 1 ? 0 : scrollShape(), dt);
 
     // Zeus's gaze: follows the cursor with a heavy, deliberate head turn.
     // On touch screens he slowly surveys the room instead.
@@ -256,11 +254,60 @@ function scrollShape() {
   return anchors[anchors.length - 1].s;
 }
 
-/** Intro, and the reduced-motion fallback for the scroll morph. */
-function useScrollShapes(reduce: boolean) {
+/**
+ * Moves the sand toward the shape for the current scroll position.
+ * Between two neighbouring sections the morph follows the scroll exactly.
+ * When the target is somewhere else (a fast scroll, a menu jump), the
+ * grains go straight to it from wherever they are — never through the
+ * shapes in between. The switch only happens when the grains are (almost)
+ * fully one shape, so nothing ever jumps.
+ */
+// The shape under the screen must hold for a moment before the sand sets off,
+// so a fast scroll past three sections doesn't send it to each one in turn.
+const settle = { k: 0, t: 0 };
+
+function followScroll(target: number, dt: number) {
+  const ti = Math.floor(target);
+  const tj = Math.min(ti + 1, 4);
+  const tf = target - ti;
+  const K = Math.round(target); // the shape the screen is mostly showing
+  if (K !== settle.k) { settle.k = K; settle.t = 0; } else settle.t += dt;
+  let a = U.uFrom.value, b = U.uTo.value, m = U.uMix.value;
+
+  let goal: number;
+  if (ti !== tj && a === ti && b === tj) goal = tf; //            scrubbing between neighbours
+  else if (ti !== tj && a === tj && b === ti) goal = 1 - tf;
+  else if (a === K && b === K) goal = 0; //                     resting on the right shape
+  else if (b === K) goal = 1; //                                 heading to the target
+  else if (a === K) goal = 0;
+  else goal = m < 0.5 ? 0 : 1; //                               settle, then turn toward the target
+
+  // soft, weighty spring with a capped speed (a full morph takes ~1 s at least).
+  // It aims slightly past the ends so a morph finishes cleanly instead of
+  // crawling over the last few percent.
+  const aim = goal >= 1 ? 1.08 : goal <= 0 ? -0.08 : goal;
+  const k = 1 - Math.exp(-Math.min(dt, 0.05) * 2.2);
+  m += Math.max(Math.min((aim - m) * k, dt * 1.2), -dt * 1.2);
+  m = Math.min(Math.max(m, 0), 1);
+
+  // At the ends, re-aim: the shape we're fully on becomes "from"
+  if (m >= 0.995) { a = b; m = 0; }
+  if (m <= 0.005) {
+    m = 0;
+    if (a !== K) { if (settle.t > 0.15) b = K; } //               go straight to the target
+    else b = K === ti ? tj : ti; //                             ready to scrub toward the neighbour
+  }
+  U.uFrom.value = a;
+  U.uTo.value = b;
+  U.uMix.value = m;
+}
+
+/** Intro, and the reduced-motion fallback for the scroll morph. */function useScrollShapes(reduce: boolean) {
   useEffect(() => {
     const onScroll = () => {
-      U.uShape.value = Math.round(scrollShape());
+      const s = Math.round(scrollShape());
+      U.uFrom.value = U.uTo.value = s;
+      U.uMix.value = 0;
     };
     if (reduce) {
       onScroll();

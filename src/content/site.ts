@@ -40,7 +40,7 @@ export const site = {
   about: {
     headline: "Curious by default. *Precise by habit.*",
     body:
-      "I build full-stack products with AI inside them, and I care about making them secure and fast. Outside code I make short films and lead community projects — that is where I learned to tell a clear story and ship with a team.",
+      "I build full-stack products with AI inside them, and I care about making them secure and fast. I like the whole journey: the data model, the API, the interface people touch, and the pipeline that ships it.",
     // Three short facts shown beside the paragraph
     facts: [
       { label: "Focus", value: "Full-stack, applied AI" },
@@ -50,8 +50,8 @@ export const site = {
     stats: [
       { value: 14, suffix: "", label: "public projects" },
       { value: 2, suffix: "", label: "international hackathons" },
-      { value: 15, suffix: "+", label: "international film awards" },
-      { value: 15, suffix: "", label: "languages in my translator" },
+      { value: 5, suffix: "", label: "languages I ship in" },
+      { value: 15, suffix: "", label: "spoken languages translated" },
     ],
   },
 
@@ -77,6 +77,13 @@ export const site = {
       outcome: { value: "5", label: "areas of life in one score" },
       github: "https://github.com/ihsansajid001-hub/Health_Tracker",
       live: "",
+      // The full story, shown on the Projects page
+      caseStudy: {
+        problem: "Wellness apps track one thing at a time — sleep here, calories there — so nobody sees the whole picture or knows what to fix first.",
+        built: "A Next.js and Supabase platform with onboarding, six tracking areas, streaks, weekly reports and Google sign-in. Every log feeds one 0–100 Life Performance Score, and Llama 3.3 (through Groq) turns the trends into concrete suggestions.",
+        decision: "Supabase for the database and sign-in together, so security rules live next to the data instead of in hand-written API code. Groq for the AI, because suggestions should appear while the dashboard loads, not after.",
+        result: "One score that answers \"how am I doing?\", 24 pages and 8 API endpoints, documented down to setup, deployment and safety guidelines.",
+      },
     },
     {
       title: "Real-time Speech Translator",
@@ -95,6 +102,13 @@ export const site = {
       outcome: { value: "15", label: "languages, both directions" },
       github: "https://github.com/ihsansajid001-hub/Translating-App",
       live: "",
+      // The full story, shown on the Projects page
+      caseStudy: {
+        problem: "Two people without a shared language need to talk in real time. Most translation apps make you type, wait and pass the phone back and forth.",
+        built: "A Flutter app for Android, iOS, desktop and web that streams speech over WebSockets to a Node gateway. Three Python workers do the heavy lifting: Whisper for speech-to-text, NLLB-200 for translation, Coqui for the voice.",
+        decision: "A Redis Streams queue between the gateway and the AI workers. Speech recognition, translation and voice are separate services, so the slowest step can scale on its own without holding up the rest.",
+        result: "Bi-directional translation across 15 languages from a single codebase, with conversation history and offline queueing when the connection drops.",
+      },
     },
     {
       title: "First Language AI",
@@ -113,6 +127,13 @@ export const site = {
       outcome: { value: "IIEC", label: "2026 global innovation entry" },
       github: "https://github.com/ihsansajid001-hub/First_Language_AI",
       live: "",
+      // The full story, shown on the Projects page
+      caseStudy: {
+        problem: "Millions of people think and speak best in Bangla, Urdu, Dari or Malay, but most AI tools are built English-first and feel foreign to them.",
+        built: "A translator and AI chat in 12+ languages. You type or speak, and hear the answer read back in native pronunciation — with document and image reading added along the way.",
+        decision: "The browser's Web Speech API for voice, so speaking works without extra installs. On the server, rate limiting and input checks from day one, because a public AI endpoint is an easy target.",
+        result: "Entered on the IIEC 2026 global innovation platform as a working product, not a mock-up.",
+      },
     },
     {
       title: "GiftLink",
@@ -131,6 +152,13 @@ export const site = {
       outcome: { value: "5", label: "core user flows" },
       github: "https://github.com/ihsansajid001-hub/fullstack-capstone-project",
       live: "",
+      // The full story, shown on the Projects page
+      caseStudy: {
+        problem: "Good household items get thrown away because giving them to someone nearby is more effort than the bin.",
+        built: "A React frontend and an Express API for listing items, searching, viewing details, signing up and logging in — planned from written user stories.",
+        decision: "A CI workflow on GitHub Actions from the start, so every push is checked before it can break the main branch.",
+        result: "Five complete user flows, from sign-up to claiming an item.",
+      },
     },
     {
       title: "Tax Calculator Pipeline",
@@ -149,6 +177,13 @@ export const site = {
       outcome: { value: "1", label: "push to deploy" },
       github: "https://github.com/ihsansajid001-hub/juphc-tc_pipeline",
       live: "",
+      // The full story, shown on the Projects page
+      caseStudy: {
+        problem: "Code that only works on one laptop isn't finished. The hard part of shipping is the path from a commit to a running service.",
+        built: "A tax calculator wrapped in a full delivery pipeline: unit tests, a Docker image, a registry push and a cloud deployment, run by GitHub Actions and Tekton.",
+        decision: "Keep the app deliberately small so all the attention goes to the pipeline: tests that gate the build, and a container that runs the same everywhere.",
+        result: "One push takes a change from commit to a tested, deployed service.",
+      },
     },
     {
       title: "AIU Medical Services",
@@ -167,6 +202,13 @@ export const site = {
       outcome: { value: "0", label: "trips to the office" },
       github: "https://github.com/ihsansajid001-hub/AIU-Medical-Service",
       live: "",
+      // The full story, shown on the Projects page
+      caseStudy: {
+        problem: "Students queue at the student affairs office for medical approval slips — paperwork that could be done from a phone.",
+        built: "A progressive web app where students submit a request, track its status and print the approved slip. It installs like an app and works offline.",
+        decision: "No server at all: the data lives in the browser and a service worker caches the app. Nothing to host or maintain, and it works on a weak campus connection.",
+        result: "The whole request-to-slip process without a trip to the office.",
+      },
     },
     {
       title: "Student Records Engine",
@@ -185,6 +227,13 @@ export const site = {
       outcome: { value: "BST", label: "built from scratch" },
       github: "https://github.com/ihsansajid001-hub/Student-management-System",
       live: "",
+      // The full story, shown on the Projects page
+      caseStudy: {
+        problem: "Libraries hide how data structures actually behave. I wanted to build one and feel the trade-offs myself.",
+        built: "A Java records system on a binary search tree I wrote from scratch, with quick sort by CGPA, merge sort by name, and CSV import and export.",
+        decision: "Two different sorts on purpose: quick sort is fast on average for numbers; merge sort is stable, so students with the same name keep their order.",
+        result: "Every operation written and understood from first principles, without a single library call.",
+      },
     },
   ],
 
@@ -198,8 +247,8 @@ export const site = {
   timeline: [
     { date: "2026", tag: "Innovation", title: "Built First Language AI for IIEC 2026", body: "A multilingual translator and AI chat, entered on the IIEC global innovation platform." },
     { date: "2026", tag: "Hackathons", title: "Competed in two international hackathons", body: "Building working prototypes against the clock, with teams from different countries." }, // TODO — add exact dates or names if you like
-    { date: "Film", tag: "Awards", title: "15+ international short film awards", body: "Writing, directing and editing — the same storytelling I bring to products." },
-    { date: "Camp", tag: "Leadership", title: "2nd place at National Camp as Regiment Commander", body: "Leading a large team under pressure, and getting everyone across the line." },
+    { date: "2026", tag: "Build", title: "Shipped PeaceHub Lifestyle", body: "An AI wellness platform on Next.js and Supabase, from onboarding to weekly reports." },
+    { date: "2026", tag: "DevOps", title: "Built a full delivery pipeline", body: "Tests, Docker images and cloud deploys on every push, with GitHub Actions and Tekton." },
   ],
 
   socials: [
