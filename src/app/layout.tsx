@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Inter_Tight, IBM_Plex_Mono } from "next/font/google";
 import "lenis/dist/lenis.css";
 import "./globals.css";
@@ -61,12 +62,15 @@ const INTRO_SCRIPT = `
 })();
 `;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // the per-request nonce from src/proxy.ts: lets this one inline script run
+  // under the Content Security Policy
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         {/* Mark JS as available before paint so reveal animations don't flash */}
-        <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
         {/* Start downloading the Zeus picture right away, before the 3D code arrives */}
         {site.zeusImage && !site.zeusModel && (
           <link rel="preload" as="image" href={site.zeusImage} fetchPriority="high" />
