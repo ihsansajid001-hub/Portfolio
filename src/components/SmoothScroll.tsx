@@ -19,6 +19,9 @@ export default function SmoothScroll() {
     window.__lenis = lenis;
     // The intro may already be playing: stay locked until it finishes
     if (document.documentElement.classList.contains("is-loading")) lenis.stop();
+    // whoever ends the intro (the animation or the safety timer), unlock scrolling
+    const unlock = () => lenis.start();
+    window.addEventListener("intro:done", unlock);
     lenis.on("scroll", ScrollTrigger.update);
 
     const tick = (time: number) => lenis.raf(time * 1000);
@@ -39,6 +42,7 @@ export default function SmoothScroll() {
 
     return () => {
       document.removeEventListener("click", onClick);
+      window.removeEventListener("intro:done", unlock);
       gsap.ticker.remove(tick);
       lenis.destroy();
       delete window.__lenis;
