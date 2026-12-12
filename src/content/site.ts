@@ -13,7 +13,7 @@ export const site = {
   resumeUrl: "/resume.pdf", // TODO — put resume.pdf in /public
   // The address the site lives at, for link previews. Overridden by the
   // NEXT_PUBLIC_SITE_URL setting once you have your own domain.
-  url: "https://ehsanul.vercel.app",
+  url: "https://www.ehsanulhoque.me",
   year: 2026,
 
   // Put a Zeus 3D model at public/models/zeus.glb, then set this to

@@ -5,7 +5,7 @@
 <h1 align="center">Ehsanul Hoque · Portfolio</h1>
 
 <p align="center">
-  <b><a href="https://portfolio-gilt-ten-98.vercel.app">Live site →</a></b>
+  <b><a href="https://www.ehsanulhoque.me">ehsanulhoque.me →</a></b>
   &nbsp;·&nbsp;
   <a href="https://linkedin.com/in/ehsanulhoque01">LinkedIn</a>
   &nbsp;·&nbsp;

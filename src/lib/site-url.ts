@@ -1,11 +1,8 @@
 import { site } from "@/content/site";
 
 /**
- * The site's public address, without a trailing slash:
- * your own domain if NEXT_PUBLIC_SITE_URL is set, otherwise the address
- * Vercel gives the project, otherwise the fallback in content/site.ts.
+ * The site's public address, without a trailing slash: NEXT_PUBLIC_SITE_URL
+ * if set, otherwise the domain in content/site.ts. Used for link previews,
+ * robots.txt, the sitemap and the contact form's origin check.
  */
-export const siteUrl = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : site.url)
-).replace(/\/$/, "");
+export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || site.url).replace(/\/$/, "");
